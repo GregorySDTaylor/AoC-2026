@@ -7,6 +7,7 @@ fn main() {
     if let Some(day_part_arg) = env::args().nth(1) {
         let result = match day_part_arg.as_str() {
             "d01p1" => d01::p1(),
+            "d01p2" => d01::p2(),
             _ => {
                 eprintln!("specified day/part {} not found", day_part_arg);
                 exit(1);
