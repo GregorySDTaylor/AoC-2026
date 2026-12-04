@@ -1,4 +1,5 @@
 mod d01;
+mod d02;
 mod inputs;
 
 use std::{env, process::exit};
@@ -8,6 +9,7 @@ fn main() {
         let result = match day_part_arg.as_str() {
             "d01p1" => d01::p1(),
             "d01p2" => d01::p2(),
+            "d02p1" => d02::p1(),
             _ => {
                 eprintln!("specified day/part {} not found", day_part_arg);
                 exit(1);
