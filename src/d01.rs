@@ -1,14 +1,17 @@
 use crate::inputs::read_input_file;
-use std::collections::HashMap;
+use std::{
+    cmp::Reverse,
+    collections::{BinaryHeap, HashMap},
+};
 
 pub fn p1() -> Result<String, String> {
     let items = read_items()?;
-    product_of_3_most_common_items(items).map(|product| product.to_string())
+    unambiguous_max_3_product(items).map(|product| product.to_string())
 }
 
 pub fn p2() -> Result<String, String> {
     let items = read_items()?;
-    product_of_3_least_common_items(items).map(|product| product.to_string())
+    unambiguous_min_3_product(items).map(|product| product.to_string())
 }
 
 fn read_items() -> Result<Vec<usize>, String> {
@@ -23,66 +26,92 @@ fn read_items() -> Result<Vec<usize>, String> {
     Ok(items)
 }
 
-fn product_of_3_most_common_items(list: Vec<usize>) -> Result<usize, String> {
-    let item_counts = items_sorted_by_count(list);
-    let most_common_entries = item_counts.iter().rev();
-    unambiguous_top_3(most_common_entries)
+#[derive(PartialEq, Eq, PartialOrd, Ord)]
+struct CountSortedItem {
+    // member order is intentional to sort by count
+    count: usize,
+    id: usize,
 }
 
-fn product_of_3_least_common_items(list: Vec<usize>) -> Result<usize, String> {
-    let item_counts = items_sorted_by_count(list);
-    let most_common_entries = item_counts.iter();
-    unambiguous_top_3(most_common_entries)
-}
-
-fn items_sorted_by_count(list: Vec<usize>) -> Vec<(usize, usize)> {
-    let mut item_counts = list
+fn unambiguous_max_3_product(list: Vec<usize>) -> Result<usize, String> {
+    let max_4_items = list
         .iter()
+        .fold(HashMap::new(), |mut count_map, item| {
+            *count_map.entry(*item).or_insert(0) += 1;
+            count_map
+        })
+        .into_iter()
+        .map(|item| CountSortedItem {
+            id: item.0,
+            count: item.1,
+        })
         .fold(
-            HashMap::new(),
-            |mut accumulator: HashMap<usize, usize>, item| {
-                *accumulator.entry(*item).or_insert(0) += 1;
-                accumulator
+            BinaryHeap::with_capacity(5),
+            |mut max_4_heap, count_sorted_item| {
+                max_4_heap.push(Reverse(count_sorted_item));
+                if max_4_heap.len() > 4 {
+                    max_4_heap.pop();
+                };
+                max_4_heap
             },
         )
-        .into_iter()
-        .collect::<Vec<(usize, usize)>>();
-    item_counts.sort_by_key(|entry| entry.1);
-    item_counts
-}
-
-fn unambiguous_top_3<'a>(
-    mut most_common_entries: impl Iterator<Item = &'a (usize, usize)>,
-) -> Result<usize, String> {
-    let mut product: usize = 1;
-    for _ in 0..2 {
-        product = product
-            .checked_mul(
-                most_common_entries
-                    .next()
-                    .map(|entry| entry.0)
-                    .ok_or_else(err_fewer_than_3)?,
-            )
-            .ok_or_else(err_overflow)?;
-    }
-    let third_entry = most_common_entries.next().ok_or_else(err_fewer_than_3)?;
-    product = product
-        .checked_mul(third_entry.0)
-        .ok_or_else(err_overflow)?;
-    if let Some(fourth_entry) = most_common_entries.next()
-        && fourth_entry.1 == third_entry.1
+        .into_sorted_vec();
+    if max_4_items.len() < 3 {
+        return Err("fewer than 3 items".to_string());
+    } else if max_4_items.len() == 4
+        && max_4_items.get(2).map(|item| item.0.count)
+            == max_4_items.get(3).map(|item| item.0.count)
     {
         return Err("the top 3 are ambiguous".to_string());
     }
-    Ok(product)
+    max_4_items
+        .iter()
+        .take(3)
+        .try_fold(1, |product: usize, item| {
+            product
+                .checked_mul(item.0.id)
+                .ok_or_else(|| "product overflowed".to_string())
+        })
 }
 
-fn err_fewer_than_3() -> String {
-    "fewer than 3 items".to_string()
-}
-
-fn err_overflow() -> String {
-    "product overflowed".to_string()
+fn unambiguous_min_3_product(list: Vec<usize>) -> Result<usize, String> {
+    let min_4_items = list
+        .iter()
+        .fold(HashMap::new(), |mut count_map, item| {
+            *count_map.entry(*item).or_insert(0) += 1;
+            count_map
+        })
+        .into_iter()
+        .map(|item| CountSortedItem {
+            id: item.0,
+            count: item.1,
+        })
+        .fold(
+            BinaryHeap::with_capacity(5),
+            |mut max_4_heap, count_sorted_item| {
+                max_4_heap.push(count_sorted_item);
+                if max_4_heap.len() > 4 {
+                    max_4_heap.pop();
+                };
+                max_4_heap
+            },
+        )
+        .into_sorted_vec();
+    if min_4_items.len() < 3 {
+        return Err("fewer than 3 items".to_string());
+    } else if min_4_items.len() == 4
+        && min_4_items.get(2).map(|item| item.count) == min_4_items.get(3).map(|item| item.count)
+    {
+        return Err("the top 3 are ambiguous".to_string());
+    }
+    min_4_items
+        .iter()
+        .take(3)
+        .try_fold(1, |product: usize, item| {
+            product
+                .checked_mul(item.id)
+                .ok_or_else(|| "product overflowed".to_string())
+        })
 }
 
 #[cfg(test)]
@@ -95,13 +124,29 @@ mod tests {
 
     #[test]
     fn p1_example() {
-        let result = product_of_3_most_common_items(EXAMPLE_ITEMS.to_vec());
+        let result = unambiguous_max_3_product(EXAMPLE_ITEMS.to_vec());
         assert_eq!(result, Ok(186276));
     }
 
     #[test]
     fn p2_example() {
-        let result = product_of_3_least_common_items(EXAMPLE_ITEMS.to_vec());
+        let result = unambiguous_min_3_product(EXAMPLE_ITEMS.to_vec());
         assert_eq!(result, Ok(193050));
+    }
+
+    const ONLY_1_ID: [usize; 3] = [57, 57, 57];
+
+    #[test]
+    fn only_1_throws() {
+        let result = unambiguous_max_3_product(ONLY_1_ID.to_vec());
+        assert_eq!(result, Err("fewer than 3 items".to_string()));
+    }
+
+    const AMBIGUOUS: [usize; 4] = [57, 58, 59, 60];
+
+    #[test]
+    fn ambiguous_throws() {
+        let result = unambiguous_max_3_product(AMBIGUOUS.to_vec());
+        assert_eq!(result, Err("the top 3 are ambiguous".to_string()));
     }
 }
