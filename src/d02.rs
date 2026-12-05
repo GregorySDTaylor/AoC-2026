@@ -211,17 +211,17 @@ mod tests {
     }
 
     #[test]
-    fn d2_example_1() {
+    fn p2_example_1() {
         assert_eq!(Ok(33), max_distance_with_rearrange("vrvbvg"));
     }
 
     #[test]
-    fn d2_example_2() {
+    fn p2_example_2() {
         assert_eq!(Ok(55), max_distance_with_rearrange("groovyyoyo"));
     }
 
     #[test]
-    fn d2_example_3() {
+    fn p2_example_3() {
         assert_eq!(Ok(103), max_distance_with_rearrange("roygbvroygbvroygbv"));
     }
 }
