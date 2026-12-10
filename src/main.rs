@@ -1,6 +1,7 @@
 mod d01;
 mod d02;
 mod d03;
+mod d04;
 mod inputs;
 
 use std::{env, process::exit};
@@ -14,6 +15,7 @@ fn main() {
             "d02p2" => d02::p2(),
             "d03p1" => d03::p1(),
             "d03p2" => d03::p2(),
+            "d04p1" => d04::p1(),
             _ => {
                 eprintln!("specified day/part {} not found", day_part_arg);
                 exit(1);
