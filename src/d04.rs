@@ -6,6 +6,12 @@ pub fn p1() -> Result<String, String> {
     fewest_instructions_list(input_barcodes).map(|fewest| fewest.to_string())
 }
 
+pub fn p2() -> Result<String, String> {
+    let input = read_input_file("d04p1_input.txt")?;
+    let input_barcodes = input.trim();
+    fewest_instructions_combined(input_barcodes).map(|fewest| fewest.to_string())
+}
+
 #[derive(Clone, PartialEq, Eq, Debug, Copy)]
 enum Color {
     R,
@@ -47,7 +53,7 @@ fn fewest_instructions_list(input_barcodes: &str) -> Result<usize, String> {
                 .chars()
                 .map(Damaged::try_from)
                 .collect::<Result<Vec<Damaged>, String>>()
-                .and_then(fewest_instructions)
+                .and_then(|barcode| fewest_instructions(&barcode))
         })
         .try_fold(0, |accumulator: usize, fewest_result| {
             fewest_result.and_then(|fewest| {
@@ -58,22 +64,19 @@ fn fewest_instructions_list(input_barcodes: &str) -> Result<usize, String> {
         })
 }
 
-fn fewest_instructions(target_barcode: Vec<Damaged>) -> Result<usize, String> {
+fn fewest_instructions(target_barcode: &[Damaged]) -> Result<usize, String> {
     let target_len = target_barcode.len();
-    if target_len < 1 {
+    if target_len == 0 {
         return Err("barcode did not have enough characters".to_string());
     }
     'evaluate_candidate: for candidate_len in 1..target_len {
         for start in 0..candidate_len {
             let mut candidate_damaged = Damaged::Illegible;
             for i in (start..target_len).step_by(candidate_len) {
-                match target_barcode
-                    .get(i)
-                    .ok_or("index out of bounds".to_string())?
-                {
+                match target_barcode[i] {
                     Damaged::Illegible => continue,
                     legible_target @ Damaged::Legible(target_color) => match candidate_damaged {
-                        Damaged::Illegible => candidate_damaged = *legible_target,
+                        Damaged::Illegible => candidate_damaged = legible_target,
                         Damaged::Legible(color) => {
                             if target_color.eq(&color) {
                                 continue;
@@ -88,6 +91,15 @@ fn fewest_instructions(target_barcode: Vec<Damaged>) -> Result<usize, String> {
         return Ok(candidate_len);
     }
     Ok(target_len) // full-length instructions are guaranteed
+}
+
+fn fewest_instructions_combined(input_barcode_with_newlines: &str) -> Result<usize, String> {
+    input_barcode_with_newlines
+        .replace(['\r', '\n'], "")
+        .chars()
+        .map(Damaged::try_from)
+        .collect::<Result<Vec<Damaged>, String>>()
+        .and_then(|barcode| fewest_instructions(&barcode))
 }
 
 #[cfg(test)]
@@ -135,6 +147,29 @@ o??v???y
 ??bg?v??
 ??b?????
 ???"#
+            )
+        )
+    }
+
+    #[test]
+    fn p2_example_01() {
+        assert_eq!(
+            Ok(16),
+            fewest_instructions_combined(
+                r#"rro??
+?g
+?g???
+??r?????
+??g?
+??
+yy?v?o
+???v
+b?g??
+?y??v?or
+????r?o
+??
+?????
+?r??v?r"#
             )
         )
     }
