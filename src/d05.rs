@@ -11,6 +11,12 @@ pub fn p1() -> Result<String, String> {
     sum_of_reachable(trimmed_input).map(|sum| sum.to_string())
 }
 
+pub fn p2() -> Result<String, String> {
+    let input = read_input_file("d05p1_input.txt")?;
+    let trimmed_input = input.trim();
+    sum_of_ever_reachable_under_4d(trimmed_input).map(|sum| sum.to_string())
+}
+
 fn sum_of_reachable(buttons_input: &str) -> Result<usize, String> {
     let brackets_removed = buttons_input.replace(['[', ']'], "");
     let operations = brackets_removed
@@ -23,7 +29,7 @@ fn sum_of_reachable(buttons_input: &str) -> Result<usize, String> {
         let mut next_reachable = reachable.clone();
         for val in reachable {
             for op in &operations {
-                let next_val = op.calculate(val)?;
+                let next_val = op.calculate(&val)?;
                 next_reachable.insert(next_val);
             }
         }
@@ -33,6 +39,35 @@ fn sum_of_reachable(buttons_input: &str) -> Result<usize, String> {
         acc.checked_add(*val)
             .ok_or_else(|| "overflowed".to_string())
     })
+}
+
+fn sum_of_ever_reachable_under_4d(buttons_input: &str) -> Result<usize, String> {
+    let brackets_removed = buttons_input.replace(['[', ']'], "");
+    let operations = brackets_removed
+        .split_whitespace()
+        .map(Operation::from_str)
+        .collect::<Result<Vec<Operation>, String>>()?;
+    let mut reachable = HashSet::<usize>::new();
+    reachable.insert(0);
+    loop {
+        let mut next_reachable = reachable.clone();
+        for val in &reachable {
+            for op in &operations {
+                let next_val = op.calculate(val)?;
+                if next_val < 10000 {
+                    next_reachable.insert(next_val);
+                }
+            }
+        }
+        if reachable == next_reachable {
+            return reachable.iter().try_fold(0, |acc: usize, val| {
+                acc.checked_add(*val)
+                    .ok_or_else(|| "overflowed".to_string())
+            });
+        } else {
+            reachable = next_reachable;
+        }
+    }
 }
 
 enum Operation {
@@ -79,7 +114,7 @@ impl FromStr for Operation {
 }
 
 impl Operation {
-    fn calculate(&self, val: usize) -> Result<usize, String> {
+    fn calculate(&self, val: &usize) -> Result<usize, String> {
         match self {
             Append(op) => {
                 let valstr = val.to_string();
@@ -118,6 +153,14 @@ mod tests {
         assert_eq!(
             Ok(4268),
             sum_of_reachable("[9] [*9] [/2] [1->9] [oct] [bksp]")
+        )
+    }
+
+    #[test]
+    fn p2_example_01() {
+        assert_eq!(
+            Ok(35332647),
+            sum_of_ever_reachable_under_4d("[9] [*9] [/2] [1->9] [oct] [bksp]")
         )
     }
 }

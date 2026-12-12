@@ -19,6 +19,7 @@ fn main() {
             "d04p1" => d04::p1(),
             "d04p2" => d04::p2(),
             "d05p1" => d05::p1(),
+            "d05p2" => d05::p2(),
             _ => {
                 eprintln!("specified day/part {} not found", day_part_arg);
                 exit(1);
