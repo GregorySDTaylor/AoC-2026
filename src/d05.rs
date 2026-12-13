@@ -1,4 +1,4 @@
-use std::{collections::HashSet, str::FromStr};
+use std::{collections::HashSet, mem::swap, str::FromStr};
 
 use crate::{
     d05::Operation::{Append, Divide, Multiply},
@@ -23,19 +23,24 @@ fn sum_of_reachable(buttons_input: &str) -> Result<usize, String> {
         .split_whitespace()
         .map(Operation::from_str)
         .collect::<Result<Vec<Operation>, String>>()?;
-    let mut reachable = HashSet::<usize>::new();
-    reachable.insert(0);
+    let mut explored = HashSet::<usize>::new();
+    let mut frontier = HashSet::<usize>::new();
+    frontier.insert(0);
+    let mut next_frontier = HashSet::<usize>::new();
     for _ in 0..3 {
-        let mut next_reachable = reachable.clone();
-        for val in reachable {
+        for val in &frontier {
             for op in &operations {
-                let next_val = op.calculate(&val)?;
-                next_reachable.insert(next_val);
+                let next_val = op.calculate(val)?;
+                if !explored.contains(&next_val) && !frontier.contains(&next_val) {
+                    next_frontier.insert(next_val);
+                }
             }
         }
-        reachable = next_reachable;
+        explored.extend(frontier.drain());
+        swap(&mut frontier, &mut next_frontier);
     }
-    reachable.iter().try_fold(0, |acc: usize, val| {
+    explored.extend(frontier.drain());
+    explored.iter().try_fold(0, |acc: usize, val| {
         acc.checked_add(*val)
             .ok_or_else(|| "overflowed".to_string())
     })
@@ -47,25 +52,30 @@ fn sum_of_ever_reachable_under_4d(buttons_input: &str) -> Result<usize, String> 
         .split_whitespace()
         .map(Operation::from_str)
         .collect::<Result<Vec<Operation>, String>>()?;
-    let mut reachable = HashSet::<usize>::new();
-    reachable.insert(0);
+    let mut explored = HashSet::<usize>::new();
+    let mut frontier = HashSet::<usize>::new();
+    frontier.insert(0);
+    let mut next_frontier = HashSet::<usize>::new();
     loop {
-        let mut next_reachable = reachable.clone();
-        for val in &reachable {
+        for val in &frontier {
             for op in &operations {
                 let next_val = op.calculate(val)?;
-                if next_val < 10000 {
-                    next_reachable.insert(next_val);
+                if next_val < 10000
+                    && !explored.contains(&next_val)
+                    && !frontier.contains(&next_val)
+                {
+                    next_frontier.insert(next_val);
                 }
             }
         }
-        if reachable == next_reachable {
-            return reachable.iter().try_fold(0, |acc: usize, val| {
+        explored.extend(frontier.drain());
+        if next_frontier.is_empty() {
+            return explored.iter().try_fold(0, |acc: usize, val| {
                 acc.checked_add(*val)
                     .ok_or_else(|| "overflowed".to_string())
             });
         } else {
-            reachable = next_reachable;
+            swap(&mut frontier, &mut next_frontier);
         }
     }
 }
