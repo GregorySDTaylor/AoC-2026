@@ -26,22 +26,21 @@ fn middle_light(grid_input: &str) -> Result<usize, String> {
                     let connected_entry = map.entry(connected_id).or_default();
                     connected_entry.insert(instruction.light_id);
                 }
-                Ok::<HashMap<usize, HashSet<usize>>, String>(map)
+                Ok::<_, String>(map)
             },
         )?;
     let mut frontier: HashSet<&usize> = grid
         .iter()
-        .filter(|adjacencies| adjacencies.1.len() < 4)
-        .map(|adjacencies| adjacencies.0)
+        .filter(|(_, connected)| connected.len() < 4)
+        .map(|(id, _)| id)
         .collect();
     let mut seen = frontier.clone();
     while frontier.len() > 1 {
         let mut next_frontier: HashSet<&usize> = HashSet::new();
         for id in frontier {
             for connected in grid.get(id).ok_or_else(|| "key not found".to_string())? {
-                if !seen.contains(connected) {
+                if seen.insert(connected) {
                     next_frontier.insert(connected);
-                    seen.insert(connected);
                 }
             }
         }
